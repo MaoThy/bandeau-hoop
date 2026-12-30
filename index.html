@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Bandeau de war Hoop</title>
+<link rel="stylesheet" href="polices.css">
+<style>
+/* Page pensée en 1920 x 1080, agrandie ou réduite selon la taille de la source OBS */
+html,body{background:transparent;overflow:hidden}
+#scene{position:fixed;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+:root{
+  /* couleurs relevées sur l'écran de résultats du jeu */
+  --hoop:#F93A12; --hoop-clair:#FF6434; --hoop-bord:#FF9447; --hoop-ombre:#B82200;
+  --adv:#1467F5;  --adv-clair:#2C8BFF;  --adv-bord:#6CC4FF;  --adv-ombre:#0533B4;
+  --nuit:#1B1716; --plus:#1E9E4A; --plus-vif:#5BEB88; --moins:#A30F45; --moins-vif:#FF86A0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+
+/* ---------- LE BANDEAU ---------- */
+.bandeau{position:absolute;left:580px;bottom:24px;width:760px;opacity:0;transform:translateY(30px);transition:opacity .5s,transform .5s;font-family:Chiffres,"Arial Rounded MT Bold",system-ui,sans-serif;color:#fff}
+.ligne{display:grid;grid-template-columns:minmax(0,1fr) 112px minmax(0,1fr);gap:12px;align-items:center}
+.equipe{position:relative;isolation:isolate;height:68px;border-radius:34px;border:3px solid;display:flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.hoop{--ombre:var(--hoop-ombre);background:linear-gradient(var(--hoop-clair),var(--hoop) 62%);border-color:var(--hoop-bord);padding:0 20px 0 6px}
+.adv{--ombre:var(--adv-ombre);background:linear-gradient(var(--adv-clair),var(--adv) 62%);border-color:var(--adv-bord);padding:0 6px 0 20px;flex-direction:row-reverse}
+/* reflet quand le score change */
+.fond{position:absolute;inset:0;border-radius:31px;overflow:hidden;z-index:-1}
+.adv .fond{transform:scaleX(-1)}
+.fond::after{content:"";position:absolute;top:-10px;bottom:-10px;left:-90px;width:70px;background:rgba(255,255,255,.5);transform:skewX(-22deg);opacity:0}
+.equipe.eclat .fond::after{animation:reflet .8s ease-out}
+@keyframes reflet{from{opacity:1;left:-90px}to{opacity:1;left:110%}}
+.logo{flex:none;width:52px;height:52px;display:grid;grid-template:100%/100%;place-items:center}
+.logo img{width:100%;height:100%;object-fit:cover;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85);display:block}
+.logo.detoure{height:58px} .logo.detoure img{object-fit:contain;border-radius:0;box-shadow:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.logo.large{width:72px} .logo.large img{object-fit:contain;border-radius:0;box-shadow:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.logo:empty{display:none}
+.zone-tag{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.tag{display:inline-block;white-space:nowrap;font-family:Tag,Chiffres,system-ui,sans-serif;font-size:34px;line-height:1.3;padding:0 6px;-webkit-text-stroke:1.2px #fff;text-shadow:2px 3px 0 var(--ombre)}
+.score{flex:none;min-width:104px;font-size:47px;line-height:1;letter-spacing:2px;text-align:center;font-variant-numeric:tabular-nums;paint-order:stroke fill;-webkit-text-stroke:6px var(--ombre);text-shadow:0 4px 0 var(--ombre)}
+.ecart{height:54px;border-radius:27px;background:var(--nuit);border:3px solid rgba(255,255,255,.22);display:grid;place-items:center;font-size:31px;line-height:1;font-variant-numeric:tabular-nums;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.ecart.plus{color:var(--plus-vif)} .ecart.moins{color:var(--moins-vif)}
+.pen{position:absolute;bottom:calc(100% - 4px);background:#FFD23E;color:#231a00;font-size:15px;line-height:1;padding:5px 11px;border-radius:12px;white-space:nowrap}
+.hoop .pen{right:18px} .adv .pen{left:18px}
+.pen:empty{display:none}
+.courses{display:grid;grid-template-columns:repeat(var(--nb,12),1fr);gap:6px;margin-top:9px}
+.course{height:30px;border-radius:15px;background:rgba(27,23,22,.82);color:rgba(255,255,255,.72);display:grid;place-items:center;font-size:16px;line-height:1;font-variant-numeric:tabular-nums}
+.course.suivante{box-shadow:inset 0 0 0 2px #fff;color:#fff}
+.course.jouee{color:#fff;font-size:18px}
+.course.plus{background:var(--plus)} .course.moins{background:var(--moins)} .course.nul{background:#6A6462}
+.courses.plein .course,.courses.plein .course.jouee{font-size:14px}
+.course.neuve{animation:pop .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.course.neuve,.equipe.eclat .fond::after{animation:none}}
+.bandeau.visible{opacity:1;transform:none}
+
+/* Panneau de test : n'apparaît qu'avec index.html?test */
+#test{display:none;position:fixed;inset:16px auto auto 16px;max-width:560px;max-height:75vh;overflow:auto;background:#17181c;color:#eceae6;border-radius:12px;padding:18px 20px;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.mode-test{background:#4d6b45!important} .mode-test #test{display:block}
+#test h1{font-size:19px;margin-bottom:8px} #test p{margin-bottom:8px} #test b{color:#fff}
+#test button{font:600 15px system-ui,sans-serif;min-height:42px;padding:0 14px;margin:4px 6px 0 0;border:0;border-radius:9px;background:#eceae6;color:#17181c;cursor:pointer}
+#test .ok{color:#5BEB88} #test .non{color:#FF9DB1}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="test">
+  <h1>Test du bandeau</h1>
+  <p id="etat-connexion">Connexion à Quaxly…</p>
+  <p id="etat-war"></p>
+  <p id="etat-logos"></p>
+  <button id="demo">Simuler une war</button><button id="direct">Revenir au direct</button>
+</div>
+
+<!-- discord.js : rempli chaque heure depuis le salon Discord. manuels.js : ajouts à la main. auto.js : rempli chaque jour depuis MKCentral. -->
+<script src="logos/discord.js"></script>
+<script src="logos/manuels.js"></script>
+<script src="logos/auto.js"></script>
+<script>
+/* ===== RÉGLAGES ===== */
+const SALON   = '868423066915581952';               // salon Discord Commandes-Bots
+const SERVEUR = 'wss://waroverlay.prismillon.com/ws/';
+const DUREE_FIN = 20;                                // secondes d'affichage après l'arrêt d'une war
+/* Autre salon sans toucher au code : index.html?salon=IDENTIFIANT */
+
+const params = new URLSearchParams(location.search);
+const salon = /^\d{5,25}$/.test(params.get('salon') || '') ? params.get('salon') : SALON;
+const modeTest = params.has('test');
+const $ = s => document.querySelector(s);
+document.documentElement.classList.toggle('mode-test', modeTest);
+
+/* ===== LOGOS ===== */
+/* Ordre : salon Discord, puis logos/manuels.js, puis MKCentral */
+let DISCORD, MANUELS, AUTO;
+function lireListes() {
+  DISCORD = (window.LOGOS_DISCORD || {}).tags || {};
+  MANUELS = window.LOGOS_MANUELS || {};
+  AUTO = (window.LOGOS_AUTO || {}).tags || {};
+}
+lireListes();
+const normaliser = t => String(t).normalize('NFKC').trim().toLowerCase();
+const mots = t => normaliser(t).normalize('NFD').replace(/\p{M}/gu, '').split(/\s+/).filter(Boolean);
+
+function chercher(table, tag) {                      // tag exact d'abord, puis sans tenir compte des majuscules
+  if (Object.hasOwn(table, tag)) return table[tag];
+  const proches = Object.keys(table).filter(k => normaliser(k) === normaliser(tag));
+  return proches.length === 1 ? table[proches[0]] : null;
+}
+const cleNom = x => mots(x.nom).join(' ');
+function departager(liste) {                         // plusieurs équipes avec le même tag
+  if (liste.length < 2) return liste[0] || null;
+  const id = x => +(x.image.match(/(\d+)\.png$/) || [0, 0])[1];
+  // équipe principale ("Kartvengers Team" pour "Kartvengers Team Alpha"), la plus récente à nom égal
+  const base = [...liste].sort((x, y) => cleNom(x).length - cleNom(y).length || id(y) - id(x))[0];
+  if (liste.every(x => (cleNom(x) + ' ').startsWith(cleNom(base) + ' '))) return base;
+  // sinon l'équipe "Mixed", si toutes les autres commencent par le même mot
+  const mixte = liste.filter(x => mots(x.nom).at(-1) === 'mixed').at(-1);
+  if (mixte && liste.every(x => mots(x.nom)[0] === mots(mixte.nom)[0])) return mixte;
+  return null;                                       // équipes différentes : pas de choix au hasard
+}
+/* Logos du salon Discord : tag exact, puis tag sans ses symboles (KR = KR♪), puis même nom d'équipe que sur MKCentral */
+function chercherDiscord(tag) {
+  const exact = chercher(DISCORD, tag);
+  if (exact) return exact;
+  const lettres = t => normaliser(t).replace(/[^\p{L}\p{N}]/gu, '');
+  if (lettres(tag).length > 1) {
+    const proches = Object.keys(DISCORD).filter(k => lettres(k) === lettres(tag));
+    if (proches.length === 1) return DISCORD[proches[0]];
+  }
+  const noms = new Set((chercher(AUTO, tag) || []).map(cleNom));
+  const memes = Object.values(DISCORD).flat().filter(x => noms.has(cleNom(x)));
+  return new Set(memes.map(cleNom)).size === 1 ? memes : [];
+}
+const logoDe = x => x && { src: 'logos/' + x.image, transparent: !!x.transparent };
+function trouverLogo(tag) {
+  return logoDe(departager(chercherDiscord(tag)) || chercher(MANUELS, tag) || departager(chercher(AUTO, tag) || []));
+}
+/* "RK Unicorns" -> tag RK, logo de l'équipe du salon Discord dont le nom contient "Unicorns" */
+function identifier(saisi) {
+  const connu = [DISCORD, MANUELS, AUTO].some(t => chercher(t, saisi));
+  const [, ...suite] = connu ? [] : normaliser(saisi).split(/\s+/);
+  if (suite.length) {
+    const tag = saisi.trim().split(/\s+/)[0], equipes = chercherDiscord(tag);
+    const voulus = mots(suite.join(' '));
+    const trouves = equipes.filter(x => { const m = mots(x.nom); return voulus.every(v => m.some(n => n.startsWith(v))); });
+    // plusieurs possibilités : le nom le plus court, puis le logo le plus récent
+    const x = trouves.reverse().sort((a, b) => mots(a.nom).length - mots(b.nom).length)[0];
+    if (x) return { tag, logo: logoDe(x), nom: x.nom };
+    if (equipes.length) return { tag, logo: trouverLogo(tag) };  // précision inconnue : logo général du tag
+  }
+  return { tag: saisi, logo: trouverLogo(saisi) };
+}
+function poserLogo(place, logo) {
+  const cle = logo ? logo.src : '';
+  if (place.dataset.logo === cle) return;
+  place.dataset.logo = cle;
+  place.replaceChildren();
+  place.className = 'logo';
+  if (!logo) return;
+  const img = new Image();
+  img.alt = '';
+  img.onload = () => {
+    if (logo.transparent) place.classList.add(img.naturalWidth > img.naturalHeight * 1.15 ? 'large' : 'detoure');
+    ajuster(place.parentElement.querySelector('.tag'));
+  };
+  img.onerror = () => { img.remove(); ajuster(place.parentElement.querySelector('.tag')); };
+  img.src = logo.src;
+  place.append(img);
+}
+
+/* ===== AFFICHAGE ===== */
+$('#scene').innerHTML = `<div class="bandeau">
+  <div class="ligne">
+    <div class="equipe hoop"><div class="fond"></div><div class="logo"></div><div class="zone-tag"><span class="tag"></span></div><div class="score">0</div><div class="pen"></div></div>
+    <div class="ecart">0</div>
+    <div class="equipe adv"><div class="fond"></div><div class="logo"></div><div class="zone-tag"><span class="tag"></span></div><div class="score">0</div><div class="pen"></div></div>
+  </div>
+  <div class="courses"></div>
+</div>`;
+const bandeau = $('.bandeau');
+
+const signe = n => n > 0 ? '+' + n : n < 0 ? '\u2212' + Math.abs(n) : '0';
+const classe = n => n > 0 ? 'plus' : n < 0 ? 'moins' : 'nul';
+const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function compter(el, fin) {
+  const debut = parseInt(el.textContent, 10) || 0;
+  cancelAnimationFrame(el._raf); clearTimeout(el._fin);
+  if (calme || debut === fin) { el.textContent = fin; return; }
+  const t0 = performance.now();
+  const pas = t => {
+    const p = Math.min(Math.max((t - t0) / 700, 0), 1);
+    el.textContent = Math.round(debut + (fin - debut) * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) el._raf = requestAnimationFrame(pas);
+  };
+  el._raf = requestAnimationFrame(pas);
+  el._fin = setTimeout(() => { cancelAnimationFrame(el._raf); el.textContent = fin; }, 900);  // si la source OBS est masquée
+}
+function ajuster(tag) {                              // réduit les tags trop longs
+  tag.style.transform = '';
+  const place = tag.parentElement.clientWidth - 26;
+  tag.style.transform = `scale(${Math.min(1, place / (tag.offsetWidth || 1))}) skewX(-10deg)`;
+}
+function equipe(el, tag, score, pen) {
+  const t = el.querySelector('.tag');
+  const equipe = identifier(tag);
+  t.textContent = equipe.tag;
+  poserLogo(el.querySelector('.logo'), equipe.logo);
+  ajuster(t);
+  const s = el.querySelector('.score');
+  if (s.dataset.fin !== undefined && +s.dataset.fin !== score) { el.classList.remove('eclat'); void el.offsetWidth; el.classList.add('eclat'); }
+  s.dataset.fin = score;
+  compter(s, score);
+  el.querySelector('.pen').textContent = pen > 0 ? 'Pénalité \u2212' + pen : '';
+}
+function afficher(d) {
+  const diffs = d.race_diffs || [], nb = diffs.length > 12 ? Math.max(16, diffs.length) : 12;
+  equipe($('.hoop'), d.tag, d.score, d.home_pen);
+  equipe($('.adv'), d.enemy_tag, d.enemy_score, d.enemy_pen);
+  const e = $('.ecart');
+  e.className = 'ecart ' + classe(d.diff);
+  e.textContent = signe(d.diff);
+  const courses = $('.courses');
+  courses.style.setProperty('--nb', nb);
+  courses.classList.toggle('plein', nb > 12);
+  while (courses.children.length < nb) courses.append(Object.assign(document.createElement('div'), { className: 'course' }));
+  while (courses.children.length > nb) courses.lastChild.remove();
+  [...courses.children].forEach((c, i) => {
+    const jouee = i < diffs.length, avant = c.classList.contains('jouee');
+    c.className = 'course ' + (jouee ? 'jouee ' + classe(diffs[i]) : i === diffs.length ? 'suivante' : '');
+    if (jouee && !avant) c.classList.add('neuve');
+    c.textContent = jouee ? signe(diffs[i]) : i + 1;
+  });
+  bandeau.classList.add('visible');
+}
+const masquer = () => bandeau.classList.remove('visible');
+
+/* Relit les listes de logos au début de chaque war : pas besoin d'actualiser OBS après un ajout */
+function relireLogos() {
+  Promise.all(['discord', 'manuels', 'auto'].map(nom => new Promise(fini => {
+    const s = document.createElement('script');
+    s.src = `logos/${nom}.js?${Date.now()}`;
+    s.onload = s.onerror = () => { s.remove(); fini(); };
+    document.head.append(s);
+  }))).then(() => {
+    lireListes();
+    if (dernier) { if (!simulation) afficher(dernier); etatLogos(dernier); }
+  });
+}
+
+/* ===== CONNEXION EN DIRECT À QUAXLY (lecture seule) ===== */
+let dernier = null, minuterieFin = 0, simulation = false, essais = 0;
+
+function recevoir(texte) {
+  let d;
+  try { d = JSON.parse(texte); } catch { return; }
+  if (!d || d.error || typeof d.score !== 'number') {   // aucune war dans ce salon
+    etat('#etat-war', 'Aucune war en cours dans ce salon.');
+    if (dernier && !minuterieFin) minuterieFin = setTimeout(() => { dernier = null; minuterieFin = 0; if (!simulation) masquer(); }, DUREE_FIN * 1000);
+    return;
+  }
+  clearTimeout(minuterieFin); minuterieFin = 0;
+  const nouvelle = !dernier || dernier.tag !== d.tag || dernier.enemy_tag !== d.enemy_tag;
+  dernier = d;
+  if (nouvelle) relireLogos();
+  if (!simulation) afficher(d);
+  etat('#etat-war', `War en cours : <b></b>`, `${d.tag} ${d.score} - ${d.enemy_score} ${d.enemy_tag}`);
+  etatLogos(d);
+}
+function connecter() {
+  const ws = new WebSocket(SERVEUR + salon);
+  ws.onopen = () => { essais = 0; etat('#etat-connexion', '<span class="ok">Connecté à Quaxly.</span>'); };
+  ws.onmessage = e => recevoir(e.data);
+  ws.onclose = () => {                               // coupure : le dernier score reste affiché et on réessaie
+    const attente = Math.min(1000 * 2 ** essais++, 15000);
+    etat('#etat-connexion', '<span class="non">Pas de connexion à Quaxly.</span> Nouvel essai en cours…');
+    setTimeout(connecter, attente);
+  };
+}
+
+/* ===== MODE TEST ===== */
+function etat(sel, html, texte) {
+  if (!modeTest) return;
+  $(sel).innerHTML = html;
+  if (texte !== undefined) $(sel).querySelector('b').textContent = texte;
+}
+function etatLogos(d) {
+  if (!modeTest) return;
+  const nb = t => Object.keys(t).length;
+  const lignes = [`Logos : ${nb(DISCORD)} tags sur Discord, ${nb(AUTO)} sur MKCentral.`];
+  for (const saisi of d ? [d.tag, d.enemy_tag] : []) {
+    const { tag, logo, nom } = identifier(saisi), liste = chercherDiscord(saisi);
+    let texte = `${saisi} : ` + (logo ? `logo trouvé (${nom || logo.src.replace('logos/', '')}).` : 'pas de logo.');
+    if (!departager(liste) && liste.length) texte += ` Plusieurs équipes ont ce tag sur Discord (${liste.map(x => x.nom).join(', ')}) : précisez, par exemple « ${tag} ${liste.at(-1).nom.split(/\s+/).at(-1)} ».`;
+    lignes.push(texte);
+  }
+  $('#etat-logos').textContent = lignes.join(' ');
+}
+let etape = 0, minuterieDemo = 0;
+function simuler() {
+  const war = [12, -10, -26, 16, -18, 12, -14, 8, 20, -4, 14, 6];
+  simulation = true; etape = 0; clearInterval(minuterieDemo);
+  const suivant = () => {
+    const race_diffs = war.slice(0, etape), s = race_diffs.reduce((a, b) => a + b, 0), score = (82 * etape + s) / 2;
+    afficher({ tag: 'Hoop', enemy_tag: 'κω', score, enemy_score: 82 * etape - score, diff: s, race_diffs, home_pen: 0, enemy_pen: 0 });
+    if (++etape > 12) clearInterval(minuterieDemo);
+  };
+  suivant(); minuterieDemo = setInterval(suivant, 2000);
+}
+$('#demo').onclick = simuler;
+$('#direct').onclick = () => { clearInterval(minuterieDemo); simulation = false; dernier ? afficher(dernier) : masquer(); };
+
+/* ===== DÉMARRAGE ===== */
+const cadrer = () => {                               // calé en bas, au centre
+  const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  $('#scene').style.transform = `translate(${(innerWidth - 1920 * k) / 2}px, ${innerHeight - 1080 * k}px) scale(${k})`;
+};
+addEventListener('resize', cadrer);
+cadrer();
+etatLogos();
+Promise.allSettled([document.fonts.load('34px Tag', 'Hoop κω'), document.fonts.load('47px Chiffres', '0123')]).then(connecter);
+</script>
+</body>
+</html>

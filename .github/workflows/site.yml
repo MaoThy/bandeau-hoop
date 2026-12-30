@@ -1,0 +1,74 @@
+name: Bandeau (logos et mise en ligne)
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * *" # MKCentral : une fois par jour, vers 6 h ou 7 h à Paris
+    - cron: "42 * * * *" # salon Discord : toutes les heures
+  workflow_dispatch: # bouton "Run workflow" : met tout à jour
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  logos:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      nouveau: ${{ steps.enregistrer.outputs.nouveau }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - run: pip install --quiet pillow
+      - name: Lire le salon Discord
+        continue-on-error: true # une source en panne ne bloque pas l'autre
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          DISCORD_SALON: ${{ secrets.DISCORD_SALON }}
+        run: python scripts/maj_discord.py
+      - name: Récupérer les logos sur MKCentral
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 5 * * *'
+        continue-on-error: true
+        run: python scripts/maj_logos.py
+      - name: Enregistrer les nouveaux logos
+        id: enregistrer
+        run: |
+          git add logos
+          if git diff --cached --quiet; then echo "Rien de nouveau."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "Mise à jour des logos"
+          git pull --quiet --rebase origin main
+          git push --quiet
+          echo "nouveau=oui" >> "$GITHUB_OUTPUT"
+
+  site:
+    needs: logos
+    # mise en ligne après un dépôt de fichier, un lancement à la main ou l'arrivée d'un nouveau logo
+    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.logos.outputs.nouveau == 'oui') }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Préparer la page
+        run: |
+          mkdir _site
+          cp -r index.html test.html polices.css LICENCES-POLICES.txt logos _site/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: pages
+        uses: actions/deploy-pages@v5

@@ -152,7 +152,7 @@ window.LOGOS_AUTO = {
    {
     "nom": "Anchors Anonymous",
     "image": "auto/3780.png",
-    "transparent": false
+    "transparent": true
    }
   ],
   "ACML": [

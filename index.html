@@ -9,25 +9,62 @@
 html,body{background:transparent;overflow:hidden}
 #scene{position:fixed;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
 :root{
-  /* couleurs relevées sur l'écran de résultats du jeu */
-  --hoop:#F93A12; --hoop-clair:#FF6434; --hoop-bord:#FF9447; --hoop-ombre:#B82200;
-  --adv:#1467F5;  --adv-clair:#2C8BFF;  --adv-bord:#6CC4FF;  --adv-ombre:#0533B4;
-  --nuit:#1B1716; --plus:#1E9E4A; --plus-vif:#5BEB88; --moins:#A30F45; --moins-vif:#FF86A0;
+  --plus-vif:#5BEB88; --moins-vif:#FF86A0;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 
 /* ---------- LE BANDEAU ---------- */
 .bandeau{position:absolute;left:580px;bottom:24px;width:760px;opacity:0;transform:translateY(30px);transition:opacity .5s,transform .5s;font-family:Chiffres,"Arial Rounded MT Bold",system-ui,sans-serif;color:#fff}
 .ligne{display:grid;grid-template-columns:minmax(0,1fr) 112px minmax(0,1fr);gap:12px;align-items:center}
-.equipe{position:relative;isolation:isolate;height:68px;border-radius:34px;border:3px solid;display:flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
-.hoop{--ombre:var(--hoop-ombre);background:linear-gradient(var(--hoop-clair),var(--hoop) 62%);border-color:var(--hoop-bord);padding:0 20px 0 6px}
-.adv{--ombre:var(--adv-ombre);background:linear-gradient(var(--adv-clair),var(--adv) 62%);border-color:var(--adv-bord);padding:0 6px 0 20px;flex-direction:row-reverse}
-/* reflet quand le score change */
+.equipe{position:relative;isolation:isolate;height:68px;border-radius:34px;border:2px solid;padding:1px;display:flex;align-items:center;gap:8px;box-shadow:0 5px 0 var(--tranche),0 9px 14px rgba(0,0,0,.4)}
+.hoop{--ombre:#B82200;--tranche:#7A1405;--halo:rgba(255,130,50,.85);--bande1:rgba(255,190,110,.16);--bande2:rgba(255,205,130,.34);
+  background:linear-gradient(90deg,#FF8A35,#F5401A 45%,#B01C06);border-color:#FFC29A;padding:0 21px 0 7px}
+.adv{--ombre:#0533B4;--tranche:#04175E;--halo:rgba(80,170,255,.85);--bande1:rgba(130,205,255,.16);--bande2:rgba(150,220,255,.34);
+  background:linear-gradient(270deg,#3FAEFF,#1762EE 45%,#0A32A6);border-color:#A5D8FF;padding:0 7px 0 21px;flex-direction:row-reverse}
+/* équipe qui mène : contour blanc et lueur ; équipe menée : couleurs ternes */
+.equipe.mene{border:3px solid #fff;box-shadow:0 5px 0 var(--tranche),0 0 18px 4px var(--halo)}
+.hoop.mene{padding:0 20px 0 6px} .adv.mene{padding:0 6px 0 20px}
+.hoop.suit{--ombre:#5A1E12;--tranche:#35120C;background:linear-gradient(90deg,#B0705A,#94402F 45%,#5E2118);border-color:#C79C8C}
+.adv.suit{--ombre:#17295A;--tranche:#0D1836;background:linear-gradient(270deg,#5C86AC,#365A99 45%,#1D3163);border-color:#93AFCB}
+/* bandes diagonales qui glissent, voile brillant, puis reflet quand le score change */
 .fond{position:absolute;inset:0;border-radius:31px;overflow:hidden;z-index:-1}
 .adv .fond{transform:scaleX(-1)}
+.fond::before{content:"";position:absolute;top:0;bottom:0;left:-400px;right:-40px;transform:skewX(-26deg);animation:glisse 5s linear infinite;
+  background:linear-gradient(90deg,transparent 0 30%,var(--bande1) 30% 48%,var(--bande2) 48% 82%,var(--bande1) 82%) 0 0/360px 100%}
+.suit .fond::before{opacity:.35;animation-play-state:paused}
+@keyframes glisse{to{transform:translateX(360px) skewX(-26deg)}}
+.equipe::after{content:"";position:absolute;inset:0;border-radius:31px;z-index:-1;pointer-events:none;background:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.08) 38%,transparent 52%);box-shadow:inset 0 -2px 0 rgba(255,255,255,.28)}
 .fond::after{content:"";position:absolute;top:-10px;bottom:-10px;left:-90px;width:70px;background:rgba(255,255,255,.5);transform:skewX(-22deg);opacity:0}
 .equipe.eclat .fond::after{animation:reflet .8s ease-out}
 @keyframes reflet{from{opacity:1;left:-90px}to{opacity:1;left:110%}}
+
+/* ---------- ANIMATIONS DE L'ÉQUIPE QUI MÈNE (choix : ANIMATION, dans les réglages) ---------- */
+.equipe::before{content:"";position:absolute;inset:-3px;border-radius:37px;pointer-events:none;opacity:0;z-index:-2}
+/* etoiles */
+.etoiles{display:none;position:absolute;inset:0;pointer-events:none;z-index:3} .anim-etoiles .mene .etoiles{display:block}
+.etoiles i{position:absolute;width:var(--t);height:var(--t);margin:calc(var(--t)/-2);left:var(--x);top:var(--y);background:#FFFBE0;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);opacity:0;animation:scintille 2.4s ease-in-out var(--d) infinite}
+@keyframes scintille{0%,70%,100%{opacity:0;transform:scale(.2) rotate(0)}30%{opacity:1;transform:scale(1.15) rotate(45deg)}}
+/* halo */
+.anim-halo .equipe.mene{box-shadow:0 5px 0 var(--tranche),0 9px 14px rgba(0,0,0,.4)}
+.anim-halo .mene::before{box-shadow:0 0 10px 3px var(--halo),0 0 30px 10px var(--halo);animation:respire 1.8s ease-in-out infinite}
+@keyframes respire{0%,100%{opacity:.25}50%{opacity:1}}
+/* tour */
+@property --tour{syntax:"<angle>";inherits:false;initial-value:0deg}
+.anim-tour .equipe.mene{border-color:rgba(255,255,255,.55);box-shadow:0 5px 0 var(--tranche),0 0 16px 3px var(--halo)}
+.anim-tour .mene::before{z-index:2;opacity:1;inset:-4px;padding:5px;background:conic-gradient(from var(--tour),transparent 0 52%,#FFD23E 74%,#fff 84%,transparent 87%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;filter:drop-shadow(0 0 4px #FFD23E);animation:tour 2.6s linear infinite}
+@keyframes tour{to{--tour:360deg}}
+
+/* ---------- VICTOIRE ---------- */
+.bandeau .equipe.gagne{border-color:#FFD23E;box-shadow:0 5px 0 #8A5A00,0 0 24px 8px rgba(255,205,60,.75);animation:bond .9s cubic-bezier(.34,1.56,.64,1)}
+@keyframes bond{0%{transform:scale(1)}35%{transform:scale(1.09)}100%{transform:scale(1)}}
+.ruban{display:none;position:absolute;left:50%;bottom:calc(100% - 9px);transform:translateX(-50%);z-index:4;background:linear-gradient(#FFE680,#FFBE1F);color:#4A2B00;font-size:18px;line-height:1;padding:6px 15px 5px;border-radius:14px;border:2px solid #fff;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.gagne .ruban{display:block;animation:tombe .7s cubic-bezier(.34,1.56,.64,1) .15s both}
+.hoop.penalisee .ruban{left:25%} .adv.penalisee .ruban{left:75%}
+@keyframes tombe{from{opacity:0;transform:translate(-50%,-26px) scale(.4)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.confettis{display:none;position:absolute;left:50%;top:40%;z-index:5;pointer-events:none} .gagne .confettis{display:block}
+.confettis i{position:absolute;width:9px;height:6px;border-radius:1px;background:var(--c);opacity:0;animation:vole 2.1s cubic-bezier(.15,.7,.4,1) var(--d) both}
+@keyframes vole{0%{opacity:1;transform:translate(0,0) rotate(0)}45%{opacity:1;transform:translate(var(--x),var(--y)) rotate(var(--r))}100%{opacity:0;transform:translate(calc(var(--x)*1.15),calc(var(--y) + 95px)) rotate(calc(var(--r)*2))}}
+
 .logo{flex:none;width:52px;height:52px;display:grid;grid-template:100%/100%;place-items:center}
 .logo img{width:100%;height:100%;object-fit:cover;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85);display:block}
 .logo.detoure{height:58px} .logo.detoure img{object-fit:contain;border-radius:0;box-shadow:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
@@ -36,20 +73,20 @@ html,body{background:transparent;overflow:hidden}
 .zone-tag{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .tag{display:inline-block;white-space:nowrap;font-family:Tag,Chiffres,system-ui,sans-serif;font-size:34px;line-height:1.3;padding:0 6px;-webkit-text-stroke:1.2px #fff;text-shadow:2px 3px 0 var(--ombre)}
 .score{flex:none;min-width:104px;font-size:47px;line-height:1;letter-spacing:2px;text-align:center;font-variant-numeric:tabular-nums;paint-order:stroke fill;-webkit-text-stroke:6px var(--ombre);text-shadow:0 4px 0 var(--ombre)}
-.ecart{height:54px;border-radius:27px;background:var(--nuit);border:3px solid rgba(255,255,255,.22);display:grid;place-items:center;font-size:31px;line-height:1;font-variant-numeric:tabular-nums;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.ecart{height:54px;border-radius:27px;background:rgba(14,18,44,.34);border:2px solid rgba(255,255,255,.5);display:grid;place-items:center;font-size:31px;line-height:1;font-variant-numeric:tabular-nums;paint-order:stroke fill;-webkit-text-stroke:5px rgba(10,14,34,.8)}
 .ecart.plus{color:var(--plus-vif)} .ecart.moins{color:var(--moins-vif)}
 .pen{position:absolute;bottom:calc(100% - 4px);background:#FFD23E;color:#231a00;font-size:15px;line-height:1;padding:5px 11px;border-radius:12px;white-space:nowrap}
 .hoop .pen{right:18px} .adv .pen{left:18px}
 .pen:empty{display:none}
-.courses{display:grid;grid-template-columns:repeat(var(--nb,12),1fr);gap:6px;margin-top:9px}
-.course{height:30px;border-radius:15px;background:rgba(27,23,22,.82);color:rgba(255,255,255,.72);display:grid;place-items:center;font-size:16px;line-height:1;font-variant-numeric:tabular-nums}
+.courses{display:grid;grid-template-columns:repeat(var(--nb,12),1fr);gap:6px;margin-top:14px}
+.course{height:30px;border-radius:15px;background:linear-gradient(rgba(52,68,122,.92),rgba(20,27,62,.92));color:rgba(255,255,255,.72);display:grid;place-items:center;font-size:16px;line-height:1;font-variant-numeric:tabular-nums}
 .course.suivante{box-shadow:inset 0 0 0 2px #fff;color:#fff}
 .course.jouee{color:#fff;font-size:18px}
-.course.plus{background:var(--plus)} .course.moins{background:var(--moins)} .course.nul{background:#6A6462}
+.course.plus{background:linear-gradient(#3CC870,#178A3E)} .course.moins{background:linear-gradient(#D32B63,#8C0A39)} .course.nul{background:linear-gradient(#8A8F9E,#5A5F70)}
 .courses.plein .course,.courses.plein .course.jouee{font-size:14px}
 .course.neuve{animation:pop .5s cubic-bezier(.34,1.56,.64,1)}
 @keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.course.neuve,.equipe.eclat .fond::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.bandeau *,.bandeau *::before,.bandeau *::after{animation:none!important}}
 .bandeau.visible{opacity:1;transform:none}
 
 /* Panneau de test : n'apparaît qu'avec index.html?test */
@@ -79,7 +116,10 @@ html,body{background:transparent;overflow:hidden}
 const SALON   = '868423066915581952';               // salon Discord Commandes-Bots
 const SERVEUR = 'wss://waroverlay.prismillon.com/ws/';
 const DUREE_FIN = 20;                                // secondes d'affichage après l'arrêt d'une war
-/* Autre salon sans toucher au code : index.html?salon=IDENTIFIANT */
+const ANIMATION = 'etoiles';                         // équipe qui mène : 'etoiles', 'halo', 'tour' ou 'aucune'
+const VICTOIRE  = 'hoop';                            // ruban et confettis : 'hoop', 'tous' ou 'aucune'
+/* Autre salon sans toucher au code : index.html?salon=IDENTIFIANT
+   Essayer une animation : test.html?animation=halo */
 
 const params = new URLSearchParams(location.search);
 const salon = /^\d{5,25}$/.test(params.get('salon') || '') ? params.get('salon') : SALON;
@@ -169,13 +209,22 @@ function poserLogo(place, logo) {
 /* ===== AFFICHAGE ===== */
 $('#scene').innerHTML = `<div class="bandeau">
   <div class="ligne">
-    <div class="equipe hoop"><div class="fond"></div><div class="logo"></div><div class="zone-tag"><span class="tag"></span></div><div class="score">0</div><div class="pen"></div></div>
+    <div class="equipe hoop"><div class="fond"></div><div class="logo"></div><div class="zone-tag"><span class="tag"></span></div><div class="score">0</div><div class="pen"></div><div class="etoiles"></div><div class="ruban">VICTOIRE !</div><div class="confettis"></div></div>
     <div class="ecart">0</div>
-    <div class="equipe adv"><div class="fond"></div><div class="logo"></div><div class="zone-tag"><span class="tag"></span></div><div class="score">0</div><div class="pen"></div></div>
+    <div class="equipe adv"><div class="fond"></div><div class="logo"></div><div class="zone-tag"><span class="tag"></span></div><div class="score">0</div><div class="pen"></div><div class="etoiles"></div><div class="ruban">VICTOIRE !</div><div class="confettis"></div></div>
   </div>
   <div class="courses"></div>
 </div>`;
 const bandeau = $('.bandeau');
+bandeau.classList.add('anim-' + (/^[a-z]+$/.test(params.get('animation') || '') ? params.get('animation') : ANIMATION));
+
+/* Décor : étincelles et confettis */
+const element = style => Object.assign(document.createElement('i'), { style });
+document.querySelectorAll('.etoiles').forEach(e => [[4, 8, 28], [24, 98, 22], [47, 2, 31], [66, 100, 25], [83, 6, 23], [98, 60, 31], [34, 4, 19]].forEach(([x, y, t], i) =>
+  e.append(element(`--x:${x}%;--y:${y}%;--t:${t}px;--d:${-(i * .71) % 2.4}s`))));
+const hasard = n => (Math.random() - .5) * n;
+document.querySelectorAll('.confettis').forEach(e => { for (let i = 0; i < 34; i++)
+  e.append(element(`--x:${hasard(380)}px;--y:${-20 - Math.random() * 62}px;--r:${hasard(720)}deg;--d:${Math.random() * .25}s;--c:${['#FFD23E', '#fff', '#FF6434', '#5BEB88', '#6CC4FF'][i % 5]}`)); });
 
 const signe = n => n > 0 ? '+' + n : n < 0 ? '\u2212' + Math.abs(n) : '0';
 const classe = n => n > 0 ? 'plus' : n < 0 ? 'moins' : 'nul';
@@ -210,6 +259,7 @@ function equipe(el, tag, score, pen) {
   s.dataset.fin = score;
   compter(s, score);
   el.querySelector('.pen').textContent = pen > 0 ? 'Pénalité \u2212' + pen : '';
+  el.classList.toggle('penalisee', pen > 0);
 }
 function afficher(d) {
   const diffs = d.race_diffs || [], nb = diffs.length > 12 ? Math.max(16, diffs.length) : 12;
@@ -229,6 +279,14 @@ function afficher(d) {
     if (jouee && !avant) c.classList.add('neuve');
     c.textContent = jouee ? signe(diffs[i]) : i + 1;
   });
+  // équipe qui mène, et victoire quand toutes les courses sont jouées
+  const finie = diffs.length >= 12 && !(d.race_left > 0);
+  for (const [sel, avance] of [['.hoop', d.diff], ['.adv', -d.diff]]) {
+    const el = $(sel);
+    el.classList.toggle('mene', avance > 0);
+    el.classList.toggle('suit', avance < 0);
+    el.classList.toggle('gagne', finie && avance > 0 && (VICTOIRE === 'tous' || (VICTOIRE === 'hoop' && sel === '.hoop')));
+  }
   bandeau.classList.add('visible');
 }
 const masquer = () => bandeau.classList.remove('visible');
